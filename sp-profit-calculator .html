@@ -1,0 +1,384 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmilingSip - Profit Calculator Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #8b5cf6;
+            --accent-color: #10b981;
+            --danger-color: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        .action-btn {
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .currency-btn {
+            transition: all 0.2s ease;
+        }
+
+        .tooltip-container {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .tooltip-text {
+            visibility: hidden;
+            width: 250px;
+            background-color: #1f2937;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px 12px;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 12px;
+            line-height: 1.4;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #1f2937 transparent transparent transparent;
+        }
+
+        .tooltip-container:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .profit-alert {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .metric-card {
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen py-8 px-4">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-2">
+                💰 SmilingSip Profit Calculator
+            </h1>
+            <p class="text-gray-600">Advanced e-commerce profit analysis tool</p>
+            <p class="text-sm text-gray-400 mt-2">
+                Powered by <span class="font-semibold">SmilingSip</span>
+            </p>
+        </div>
+
+        <!-- Main Calculator Card -->
+        <div id="calculatorCard" class="bg-white rounded-2xl shadow-xl p-6 md:p-8 mb-6">
+            
+            <!-- Top Controls -->
+            <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                <div class="flex-1 min-w-[200px]">
+                    <input type="text" id="productName" placeholder="Product Name (Optional)" 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <!-- Currency Toggle - INR DEFAULT -->
+                <div class="inline-flex rounded-lg border border-gray-200 p-1 bg-gray-50">
+                    <button id="inrBtn" class="currency-btn px-4 py-2 rounded-md text-sm font-medium transition-all text-white" style="background-color: var(--primary-color);">INR</button>
+                    <button id="usdBtn" class="currency-btn px-4 py-2 rounded-md text-sm font-medium transition-all text-gray-600 hover:text-gray-900">USD</button>
+                    <button id="eurBtn" class="currency-btn px-4 py-2 rounded-md text-sm font-medium transition-all text-gray-600 hover:text-gray-900">EUR</button>
+                </div>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="mb-6 p-4 bg-blue-50 rounded-lg">
+                <h3 class="text-sm font-semibold text-gray-700 mb-2">⚡ Quick Presets:</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="loadPreset('jewelry')" class="px-3 py-1 bg-white border border-blue-300 rounded-md text-sm hover:shadow-md transition text-blue-700">💎 Jewelry</button>
+                    <button onclick="loadPreset('digital')" class="px-3 py-1 bg-white border border-blue-300 rounded-md text-sm hover:shadow-md transition text-blue-700">💻 Digital Product</button>
+                    <button onclick="loadPreset('dropship')" class="px-3 py-1 bg-white border border-blue-300 rounded-md text-sm hover:shadow-md transition text-blue-700">📦 Dropshipping</button>
+                    <button onclick="loadPreset('clothing')" class="px-3 py-1 bg-white border border-blue-300 rounded-md text-sm hover:shadow-md transition text-blue-700">👕 Clothing</button>
+                </div>
+            </div>
+
+            <!-- Input Section -->
+            <div class="space-y-6 mb-8">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">📊 Revenue & Costs</h2>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Selling Price -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Selling Price 
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Price customer pays for one unit</span>
+                            </span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" id="sellingSymbol">₹</span>
+                            <input type="number" id="sellingPrice" min="0" step="0.01" placeholder="0.00" 
+                                class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Units Sold -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Units Sold
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Number of units sold</span>
+                            </span>
+                        </label>
+                        <input type="number" id="unitsSold" value="1" min="1" step="1" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Cost of Goods -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Cost of Goods (COGS)
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Manufacturing/purchase cost per unit</span>
+                            </span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" id="cogsSymbol">₹</span>
+                            <input type="number" id="cogs" min="0" step="0.01" placeholder="0.00" 
+                                class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Shipping Cost -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Shipping Cost
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Shipping cost per unit</span>
+                            </span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" id="shippingSymbol">₹</span>
+                            <input type="number" id="shippingCost" min="0" step="0.01" placeholder="0.00" 
+                                class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Total Marketing Budget -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Total Marketing Budget
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Total ad spend for all units</span>
+                            </span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" id="marketingSymbol">₹</span>
+                            <input type="number" id="marketingBudget" min="0" step="0.01" placeholder="0.00" 
+                                class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Payment Gateway Fee (%) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Payment Gateway Fee (%)
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Percentage fee (e.g., 2% for Razorpay, 2.9% for Stripe)</span>
+                            </span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" id="paymentFeePercent" value="2.0" min="0" step="0.1" placeholder="0.0" 
+                                class="w-full pr-10 pl-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Gateway Fixed Fee -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Payment Gateway Fixed Fee
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Fixed fee per transaction (e.g., ₹2 for Razorpay)</span>
+                            </span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" id="fixedFeeSymbol">₹</span>
+                            <input type="number" id="paymentFeeFixed" value="2.00" min="0" step="0.01" placeholder="0.00" 
+                                class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Other Costs -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Other Costs (Total)
+                            <span class="tooltip-container text-gray-400">
+                                ℹ️
+                                <span class="tooltip-text">Packaging, transaction fees, etc.</span>
+                            </span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" id="otherSymbol">₹</span>
+                            <input type="number" id="otherCosts" min="0" step="0.01" placeholder="0.00" 
+                                class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Smart Advice Alert -->
+            <div id="profitAlert" class="hidden profit-alert mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                <p class="text-red-800 font-semibold">⚠️ Warning: You are losing money on every sale.</p>
+                <p class="text-red-700 text-sm mt-1">Review your costs and pricing to improve profitability.</p>
+            </div>
+
+            <!-- Results Section -->
+            <div class="space-y-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">📈 Results</h2>
+                
+                <!-- Key Metrics -->
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="metric-card bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-xl">
+                        <p class="text-sm text-blue-700 font-medium mb-1">Total Revenue</p>
+                        <p class="text-3xl font-bold text-blue-900" id="displayRevenue">₹0.00</p>
+                    </div>
+                    <div class="metric-card bg-gradient-to-br from-red-50 to-red-100 p-6 rounded-xl">
+                        <p class="text-sm text-red-700 font-medium mb-1">Total Costs</p>
+                        <p class="text-3xl font-bold text-red-900" id="displayCosts">₹0.00</p>
+                    </div>
+                    <div id="profitCard" class="metric-card bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-xl">
+                        <p class="text-sm text-green-700 font-medium mb-1">Net Profit</p>
+                        <p class="text-3xl font-bold text-green-900" id="displayProfit">₹0.00</p>
+                    </div>
+                </div>
+
+                <!-- Detailed Breakdown -->
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">📋 Detailed Breakdown</h3>
+                    <div class="grid md:grid-cols-2 gap-4 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Cost per Unit:</span>
+                            <span class="font-semibold" id="costPerUnit">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Profit per Unit:</span>
+                            <span class="font-semibold" id="profitPerUnit">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Profit Margin (%):</span>
+                            <span class="font-semibold" id="profitMargin">0%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">ROI (%):</span>
+                            <span class="font-semibold" id="roi">0%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Total Payment Fees:</span>
+                            <span class="font-semibold" id="paymentFees">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Marketing per Unit:</span>
+                            <span class="font-semibold" id="marketingPerUnit">₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Break-Even ROAS Section -->
+                <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
+                    <div class="flex items-center gap-2 mb-3">
+                        <h3 class="font-semibold text-yellow-900">🎯 Break-Even ROAS</h3>
+                        <span class="tooltip-container text-yellow-600">
+                            ℹ️
+                            <span class="tooltip-text">Return On Ad Spend needed to break even. If your actual ROAS is higher, you're profitable!</span>
+                        </span>
+                    </div>
+                    <p class="text-3xl font-bold text-yellow-900 mb-2" id="breakEvenROAS">0.00x</p>
+                    <p class="text-sm text-yellow-800" id="breakEvenText">Enter costs to calculate break-even ROAS.</p>
+                </div>
+
+                <!-- Chart Section -->
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <h3 class="font-semibold text-gray-900 mb-4">📊 Cost Breakdown Visualization</h3>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="chart-container">
+                            <canvas id="costChart"></canvas>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-4 h-4 rounded-full" style="background-color: #ef4444;"></div>
+                                <span class="text-sm text-gray-700">COGS: <span id="chartCOGS" class="font-semibold">₹0.00</span></span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-4 h-4 rounded-full" style="background-color: #f97316;"></div>
+                                <span class="text-sm text-gray-700">Shipping: <span id="chartShipping" class="font-semibold">₹0.00</span></span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-4 h-4 rounded-full" style="background-color: #eab308;"></div>
+                                <span class="text-sm text-gray-700">Marketing: <span id="chartMarketing" class="font-semibold">₹0.00</span></span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-4 h-4 rounded-full" style="background-color: #8b5cf6;"></div>
+                                <span class="text-sm text-gray-700">Pa
